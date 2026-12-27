@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PDFSpilit"
+version = "1.0.0"
+description = "Self-hosted PDF splitting and ZIP downloads"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "Flask>=3.1,<4",
+    "Werkzeug>=3.1.9,<4",
+    "pypdf>=7.4.2,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "pytest-cov>=6,<8", "coverage>=7.6,<8", "ruff>=0.11", "mypy>=1.15"]
+serve = ["waitress>=3,<4", "gunicorn>=23; sys_platform != 'win32'"]
+
+[project.scripts]
+pdfsplit = "pdfSplit.app:main"
+
+[tool.setuptools]
+packages = ["pdfSplit"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+pdfSplit = ["templates/*.html", "static/*.css", "static/*.js", "static/*.svg"]
+
+[tool.ruff]
+extend-exclude = ["build"]
+target-version = "py311"
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["pdfSplit", "tests", "tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider --strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["pdfSplit"]
+
+[tool.coverage.report]
+fail_under = 98
+precision = 2
+show_missing = true

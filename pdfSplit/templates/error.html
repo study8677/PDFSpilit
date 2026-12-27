@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}请求失败 · {{ code }}{% endblock %}
+{% block content %}
+  <section>
+    <h1>请求失败 · {{ code }}</h1>
+    <p role="alert">{{ message }}</p>
+    <a class="back" href="{{ url_for('index') }}">返回首页，重新上传</a>
+  </section>
+{% endblock %}

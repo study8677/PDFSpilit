@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}拆分 PDF{% endblock %} · PDFSpilit</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ url_for('index') }}" aria-label="PDFSpilit 首页">
+      <span class="logo" aria-hidden="true"></span>PDFSpilit
+    </a>
+    <span>PDF 拆分工具</span>
+  </header>
+  <main>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ category if category in ['error', 'warning', 'success'] else 'info' }}"
+         role="alert">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>文件仅供当前会话使用，拆分后删除。未处理的文件在 {% if config.UPLOAD_TTL_SECONDS % 60 %}{{ config.UPLOAD_TTL_SECONDS }} 秒{% else %}{{ config.UPLOAD_TTL_SECONDS // 60 }} 分钟{% endif %}后过期，后续请求会自动清理。</footer>
+</body>
+</html>
