@@ -27,13 +27,26 @@ class UploadEmptyFileTests(unittest.TestCase):
         self.output_dir = os.path.join(self.tmp.name, "outputs")
         os.makedirs(self.upload_dir, exist_ok=True)
         os.makedirs(self.output_dir, exist_ok=True)
+        self._orig_config = {
+            key: pdf_app.app.config.get(key)
+            for key in ("TESTING", "UPLOAD_FOLDER", "OUTPUT_FOLDER")
+        }
+        self.addCleanup(self._restore_config)
         pdf_app.app.config["TESTING"] = True
         pdf_app.app.config["UPLOAD_FOLDER"] = self.upload_dir
         pdf_app.app.config["OUTPUT_FOLDER"] = self.output_dir
         self.client = pdf_app.app.test_client()
 
-    def tearDown(self):
+    def _restore_config(self):
+        for key, value in self._orig_config.items():
+            if value is None:
+                pdf_app.app.config.pop(key, None)
+            else:
+                pdf_app.app.config[key] = value
         self.tmp.cleanup()
+
+    def tearDown(self):
+        pass
 
     def test_empty_pdf_shows_chinese_message_and_returns_to_upload_form(self):
         resp = self.client.post(
