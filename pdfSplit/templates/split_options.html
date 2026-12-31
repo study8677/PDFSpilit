@@ -99,6 +99,7 @@
                         <label for="interval" class="form-label">页面间隔</label>
                         <input type="number" class="form-control" id="interval" name="interval" min="1" max="{{ num_pages }}" value="1">
                         <small class="text-muted">设置每个PDF文件包含的页数。</small>
+                        <div id="intervalPreview" class="form-text text-primary fw-semibold mt-2" role="status" aria-live="polite" hidden></div>
                     </div>
                     
                     <div class="d-grid gap-2">
@@ -119,7 +120,51 @@
             const intervalOptions = document.getElementById('intervalOptions');
             const pageRangesInput = document.getElementById('page_ranges');
             const intervalInput = document.getElementById('interval');
+            const intervalPreview = document.getElementById('intervalPreview');
             const form = document.getElementById('splitForm');
+            const totalPages = {{ num_pages | tojson }};
+
+            // 计算间隔拆分的输出文件数及最后一个文件的页数（与后端 range(0, num_pages, interval) 的分组一致）
+            function getIntervalSummary(pages, rawInterval) {
+                const text = String(rawInterval).trim();
+                if (!/^\d+$/.test(text)) {
+                    return null;
+                }
+
+                const interval = Number(text);
+                if (pages < 1 || interval < 1 || interval > pages) {
+                    return null;
+                }
+
+                const fileCount = Math.ceil(pages / interval);
+                const lastFilePages = pages - (fileCount - 1) * interval;
+                return { fileCount, lastFilePages };
+            }
+
+            // 清除预览，避免无效输入或切换拆分方式后残留旧结果
+            function clearIntervalPreview() {
+                intervalPreview.textContent = '';
+                intervalPreview.hidden = true;
+            }
+
+            // 仅在间隔模式下、且间隔为 1 到总页数之间的整数时显示预览
+            function updateIntervalPreview() {
+                if (splitTypeInput.value !== 'interval') {
+                    clearIntervalPreview();
+                    return;
+                }
+
+                const summary = getIntervalSummary(totalPages, intervalInput.value);
+                if (!summary) {
+                    clearIntervalPreview();
+                    return;
+                }
+
+                intervalPreview.textContent = `将生成 ${summary.fileCount} 个PDF文件（最后一个文件：${summary.lastFilePages} 页）`;
+                intervalPreview.hidden = false;
+            }
+
+            intervalInput.addEventListener('input', updateIntervalPreview);
             
             // 选项卡切换
             optionCards.forEach(card => {
@@ -151,6 +196,9 @@
                         pageRangesInput.required = false;
                         intervalInput.required = false;
                     }
+
+                    // 间隔模式显示/刷新预览，其他模式清除旧预览
+                    updateIntervalPreview();
                 });
             });
             
