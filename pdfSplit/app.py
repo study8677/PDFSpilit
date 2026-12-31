@@ -41,6 +41,13 @@ def upload_file():
         return redirect(request.url)
     
     if file and allowed_file(file.filename):
+        file.stream.seek(0, os.SEEK_END)
+        size = file.stream.tell()
+        file.stream.seek(0)
+        if size == 0:
+            flash('上传的PDF文件为空，请选择非空的PDF文件!')
+            return redirect(url_for('index'))
+
         filename = secure_filename(file.filename)
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
