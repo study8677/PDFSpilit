@@ -59,6 +59,10 @@ def split_options(filename):
     with open(filepath, 'rb') as f:
         pdf = PyPDF2.PdfReader(f)
         num_pages = len(pdf.pages)
+
+    if num_pages == 0:
+        flash('该PDF文件没有页面，请重新上传有效的PDF文件!')
+        return redirect(url_for('index'))
     
     return render_template('split_options.html', filename=filename, num_pages=num_pages)
 
