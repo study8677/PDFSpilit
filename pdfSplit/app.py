@@ -59,6 +59,10 @@ def split_options(filename):
     with open(filepath, 'rb') as f:
         pdf = PyPDF2.PdfReader(f)
         num_pages = len(pdf.pages)
+
+    if num_pages == 0:
+        flash('该PDF文件没有页面，请重新上传有效的PDF文件!')
+        return redirect(url_for('index'))
     
     return render_template('split_options.html', filename=filename, num_pages=num_pages)
 
@@ -68,13 +72,18 @@ def split_pdf():
     split_type = request.form['split_type']
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     
-    # 创建输出文件夹
-    output_dir = os.path.join(app.config['OUTPUT_FOLDER'], os.path.splitext(filename)[0])
-    os.makedirs(output_dir, exist_ok=True)
-    
     # 打开PDF文件
     with open(filepath, 'rb') as f:
         pdf = PyPDF2.PdfReader(f)
+        num_pages = len(pdf.pages)
+
+        if num_pages == 0:
+            flash('该PDF文件没有页面，请重新上传有效的PDF文件!')
+            return redirect(url_for('index'))
+
+        # 创建输出文件夹
+        output_dir = os.path.join(app.config['OUTPUT_FOLDER'], os.path.splitext(filename)[0])
+        os.makedirs(output_dir, exist_ok=True)
         
         if split_type == 'single':
             # 每页一个PDF
