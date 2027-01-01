@@ -1,7 +1,12 @@
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from PyPDF2 import PdfWriter
+from pdfSplit.app import app
 
 
 class Elements(HTMLParser):
@@ -20,9 +25,15 @@ class Elements(HTMLParser):
 
 class SplitHelpTest(unittest.TestCase):
     def test_help_references_are_unique_and_match_fields(self):
-        template = Path(__file__).resolve().parents[1] / 'pdfSplit/templates/split_options.html'
-        parser = Elements()
-        parser.feed(template.read_text(encoding='utf-8'))
+        with TemporaryDirectory() as uploads, patch.dict(app.config, {'UPLOAD_FOLDER': uploads}):
+            writer = PdfWriter()
+            writer.add_blank_page(width=100, height=100)
+            with (Path(uploads) / 'sample.pdf').open('wb') as pdf:
+                writer.write(pdf)
+            response = app.test_client().get('/split-options/sample.pdf')
+            self.assertEqual(response.status_code, 200)
+            parser = Elements()
+            parser.feed(response.get_data(as_text=True))
         for field, help_id in [('page_ranges', 'page-ranges-help'), ('interval', 'interval-help')]:
             self.assertEqual(parser.fields[field].get('aria-describedby'), help_id)
             self.assertEqual(parser.ids[help_id], 1)
