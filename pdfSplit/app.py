@@ -5,6 +5,8 @@ import PyPDF2
 import io
 import zipfile
 import shutil
+import re
+from flask import abort
 
 app = Flask(__name__)
 app.secret_key = 'pdf_splitter_secret_key'
@@ -21,6 +23,18 @@ ALLOWED_EXTENSIONS = {'pdf'}
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def parse_page_ranges(value):
+    """Parse comma-separated pages and ranges, allowing spaces around delimiters."""
+    groups = []
+    for part in value.split(','):
+        match = re.fullmatch(r'\s*([0-9]+)\s*(?:-\s*([0-9]+)\s*)?', part)
+        if not match:
+            raise ValueError('Invalid page range format')
+        start = int(match.group(1))
+        groups.append((start, int(match.group(2)) if match.group(2) else start))
+    return groups
 
 @app.route('/')
 def index():
@@ -87,17 +101,14 @@ def split_pdf():
                     
         elif split_type == 'custom':
             # 自定义页面范围
-            ranges = request.form['page_ranges'].split(',')
-            for i, page_range in enumerate(ranges):
+            try:
+                ranges = parse_page_ranges(request.form['page_ranges'])
+            except ValueError:
+                abort(400, description='Invalid page range format')
+            for i, (start, end) in enumerate(ranges):
                 output = PyPDF2.PdfWriter()
-                
-                if '-' in page_range:
-                    start, end = map(int, page_range.split('-'))
-                    for j in range(start-1, end):
-                        output.add_page(pdf.pages[j])
-                else:
-                    page_num = int(page_range) - 1
-                    output.add_page(pdf.pages[page_num])
+                for j in range(start-1, end):
+                    output.add_page(pdf.pages[j])
                 
                 with open(os.path.join(output_dir, f'range_{i+1}.pdf'), 'wb') as output_file:
                     output.write(output_file)
